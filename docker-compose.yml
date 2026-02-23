@@ -1,0 +1,32 @@
+services:
+  correlator:
+    build: .
+    command: ["correlate", "--window", "300"]
+    volumes:
+      - alert-data:/data
+    environment:
+      - ALERTCORRELATOR_STORE=/data/alerts.json
+    depends_on:
+      - alert-store
+
+  alert-store:
+    image: python:3.11-slim
+    command: >
+      python -m http.server 8080 --directory /data
+    volumes:
+      - alert-data:/data
+    ports:
+      - "8080:8080"
+
+  api:
+    build: .
+    command: ["incidents", "--format", "json"]
+    volumes:
+      - alert-data:/data
+    environment:
+      - ALERTCORRELATOR_STORE=/data/alerts.json
+    ports:
+      - "8090:8090"
+
+volumes:
+  alert-data:
